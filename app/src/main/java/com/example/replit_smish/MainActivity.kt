@@ -27,7 +27,7 @@ class MainActivity : AppCompatActivity() {
         ActivityItem("MD-KOTAKB",  "KYC pending. Update PAN via link to avoid...",     "3h ago",    ThreatLevel.SUSPICIOUS),
         ActivityItem("+91 88888 88888", "Earn Rs.5000 daily working from home.",       "5h ago",    ThreatLevel.SUSPICIOUS),
     )
-//just checking
+//just checkingf
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
