@@ -7,6 +7,10 @@ import android.content.Intent
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 
+/**
+ * Main background entry point for message detection. Android sends this service
+ * posted notifications after the user grants notification-listener access.
+ */
 class NotificationListener : NotificationListenerService() {
 
     private val smsPackages = setOf(
@@ -17,17 +21,19 @@ class NotificationListener : NotificationListenerService() {
     )
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // Do not inspect unrelated app notifications, such as social media or email.
         if (sbn.packageName !in smsPackages) return
 
         val extras  = sbn.notification.extras
         val text    = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: return
         val title   = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "Unknown"
 
+        // Notification text is classified immediately so risky messages can be flagged.
         val classifier = SmishingClassifier(this)
         val result     = classifier.classify(text).uppercase()
         classifier.close()
 
-        // Log in repository (updates dashboard stats)
+        // Save the result before showing an alert so dashboard and inbox stay in sync.
         MessageRepository.getInstance(this).addMessage(title, text, result)
 
         if (result == "SCAM" || result == "SPAM") {

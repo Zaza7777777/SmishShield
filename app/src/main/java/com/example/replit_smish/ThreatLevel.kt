@@ -2,13 +2,18 @@ package com.example.replit_smish
 
 
 
-/** Unified threat level used across the whole app */
+/**
+ * Shared threat categories used by the repository, adapters, and screen filters.
+ * Keeping them in one enum prevents each screen from using different labels for
+ * the same classifier result.
+ */
 enum class ThreatLevel {
     SAFE, SUSPICIOUS, DANGER,
     /** Sentinel value used only in InboxActivity filter — means "show all" */
     ALL;
 
     companion object {
+        /** Maps the classifier's text result to the category used by the UI. */
         fun fromClassifierLabel(label: String): ThreatLevel = when (label.uppercase()) {
             "HAM"  -> SAFE
             "SPAM" -> SUSPICIOUS

@@ -3,7 +3,11 @@ package com.example.replit_smish
 import android.content.Context
 
 /**
- * Lightweight local classifier used while the app wiring is being stabilized.
+ * Performs the current local smishing check.
+ *
+ * This version intentionally uses a small set of text patterns instead of the
+ * bundled ONNX model. Keeping the rule set here makes the Android message flow
+ * easy to test while model inference is added later.
  */
 class SmishingClassifier(context: Context) {
 
@@ -11,7 +15,10 @@ class SmishingClassifier(context: Context) {
     private val appContext = context.applicationContext
 
     /**
-     * Classifies [message] and returns "HAM", "SPAM", or "SCAM".
+     * Looks for phrases commonly used in phishing and promotional messages.
+     * Scam signals take priority because a message can contain both a link and
+     * promotional wording, but a suspicious link is the more serious result.
+     * Returns HAM for messages that do not match a known pattern.
      */
     fun classify(message: String): String {
         val normalized = message.lowercase()

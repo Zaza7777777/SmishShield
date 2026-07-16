@@ -9,6 +9,11 @@ import android.widget.ImageButton
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
+/**
+ * Displays the details of a risky message and explains why the user should be
+ * cautious. It is opened by either automatic message-detection route or when a
+ * message is selected from the inbox.
+ */
 class WarningActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,6 +48,7 @@ class WarningActivity : AppCompatActivity() {
         tvMessage.text = message
 
         btnUnderstood.setOnClickListener {
+            // Record the user's decision; system-level blocking is not implemented yet.
             MessageRepository.getInstance(this).markBlocked(sender)
             finish()
         }

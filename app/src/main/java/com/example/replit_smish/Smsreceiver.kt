@@ -7,6 +7,10 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Telephony
 
+/**
+ * Backup detection route for SMS broadcasts. NotificationListener is preferred,
+ * but this receiver supports devices where an SMS broadcast is available.
+ */
 class SmsReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -21,7 +25,7 @@ class SmsReceiver : BroadcastReceiver() {
             val result     = classifier.classify(body).uppercase()
             classifier.close()
 
-            // Log in repository (updates dashboard stats)
+            // Record every checked SMS so it appears in the app's message history.
             MessageRepository.getInstance(context).addMessage(sender, body, result)
 
             if (result == "SCAM" || result == "SPAM") {

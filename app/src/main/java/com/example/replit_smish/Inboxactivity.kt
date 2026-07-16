@@ -11,6 +11,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
+/**
+ * Shows all messages recorded during the current app session. Users can narrow
+ * the list by threat level or search sender names and message text.
+ */
 class InboxActivity : AppCompatActivity() {
 
     private lateinit var messageAdapter: MessageAdapter
@@ -34,6 +38,7 @@ class InboxActivity : AppCompatActivity() {
     }
 
     private fun setupSearch() {
+        // Filter as the user types so they do not need a separate search button.
         findViewById<EditText>(R.id.etSearch).addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) = applyFilters(s?.toString() ?: "")
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -42,6 +47,7 @@ class InboxActivity : AppCompatActivity() {
     }
 
     private fun setupFilterChips() {
+        // Each chip represents the same threat values used when classifying a message.
         val chips = mapOf(
             R.id.chipAll        to ThreatLevel.ALL,
             R.id.chipDanger     to ThreatLevel.DANGER,
@@ -59,6 +65,7 @@ class InboxActivity : AppCompatActivity() {
     }
 
     private fun updateChipStyles(allChipIds: List<Int>, activeId: Int) {
+        // Only the selected filter chip should look active.
         allChipIds.forEach { id ->
             val chip = findViewById<TextView>(id)
             if (id == activeId) {
@@ -87,6 +94,7 @@ class InboxActivity : AppCompatActivity() {
     }
 
     private fun applyFilters(query: String) {
+        // Apply the threat filter first, then restrict those results using the search text.
         var filtered = if (currentFilter == ThreatLevel.ALL) allMessages
         else allMessages.filter { it.threat == currentFilter }
         if (query.isNotBlank()) {
@@ -101,6 +109,7 @@ class InboxActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // A detection may have happened while the user was viewing another screen.
         allMessages = MessageRepository.getInstance(this).getAllMessages()
         applyFilters(findViewById<EditText>(R.id.etSearch).text.toString())
     }

@@ -9,7 +9,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * Manual scan screen opened from the dashboard FAB.
+ * Lets a user paste or type a message that was not automatically detected.
+ * The result is also saved to the repository so manual checks affect the same
+ * dashboard statistics and inbox history as incoming messages.
  */
 class ManualCheckActivity : AppCompatActivity() {
 
@@ -37,6 +39,7 @@ class ManualCheckActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            // Use the same classifier as the background message-detection routes.
             val label = classifier.classify(message).uppercase()
 
             when (label) {

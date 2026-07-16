@@ -11,6 +11,10 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 
+/**
+ * Connects stored message results to the inbox RecyclerView. Each row changes
+ * its badge, icon, and colour depending on the message threat level.
+ */
 class MessageAdapter(
     private var items: List<MessageItem>,
     private val onClick: (MessageItem) -> Unit,
@@ -40,6 +44,8 @@ class MessageAdapter(
         holder.tvTime.text     = msg.time
         holder.tvPreview.text  = msg.preview
 
+        // Recycled rows must have every visual state set here, otherwise an old
+        // warning style could incorrectly appear on a safe message.
         when (msg.threat) {
             ThreatLevel.DANGER -> {
                 holder.dangerBar.visibility = View.VISIBLE
@@ -84,6 +90,7 @@ class MessageAdapter(
     }
 
     fun updateItems(newItems: List<MessageItem>) {
+        // DiffUtil redraws only rows that changed instead of refreshing the full list.
         val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
             override fun getOldListSize() = items.size
             override fun getNewListSize() = newItems.size

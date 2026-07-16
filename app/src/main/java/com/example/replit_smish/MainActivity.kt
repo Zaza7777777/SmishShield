@@ -13,6 +13,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
+/**
+ * Dashboard screen shown when the app opens. It presents detection totals,
+ * recent activity, and entry points to the inbox and manual checker.
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var classifier: SmishingClassifier
@@ -32,7 +36,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Request notification listener access if not already granted
+        // Detection cannot read notification content until the user enables this access.
         if (!NotificationListenerHelper.isEnabled(this)) {
             startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
         }
@@ -46,7 +50,7 @@ class MainActivity : AppCompatActivity() {
         updateStats()
     }
 
-    /** Rotate the inner ring of the gauge continuously */
+    /** Rotates the decorative gauge ring while this screen is visible. */
     private fun setupGaugeAnimation() {
         val ring = findViewById<View>(R.id.gaugeInnerRing)
         ObjectAnimator.ofFloat(ring, "rotation", 0f, 360f).apply {
@@ -58,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupActivityFeed() {
+        // Tapping a preview goes to the full inbox rather than a separate detail screen.
         activityAdapter = ActivityFeedAdapter(sampleActivity) { item ->
             startActivity(Intent(this, InboxActivity::class.java))
         }
@@ -73,6 +78,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupBottomNav() {
+        // Alerts currently shares the inbox because risky messages are filtered there.
         findViewById<BottomNavigationView>(R.id.bottomNav).setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_home    -> true  // already here
@@ -87,13 +93,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupFab() {
-        // FAB opens a manual scan / check screen using the classifier directly
+        // Lets users check text that did not arrive through a supported messaging app.
         findViewById<FloatingActionButton>(R.id.fabScan).setOnClickListener {
             startActivity(Intent(this, ManualCheckActivity::class.java))
         }
     }
 
-    /** Pull stats from the shared MessageRepository and update the stat cards */
+    /** Reads the latest shared totals so the dashboard reflects newly checked messages. */
     private fun updateStats() {
         val repo = MessageRepository.getInstance(this)
         findViewById<TextView>(R.id.tvScannedCount).text  = repo.totalScanned.toString()
