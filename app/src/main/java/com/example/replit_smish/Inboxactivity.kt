@@ -7,6 +7,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,9 +22,21 @@ class InboxActivity : AppCompatActivity() {
     private var allMessages: List<MessageItem> = emptyList()
     private var currentFilter = ThreatLevel.ALL
 
+    // Each chip represents the same threat values used when classifying a message.
+    private val chipIdsByLevel = mapOf(
+        R.id.chipAll        to ThreatLevel.ALL,
+        R.id.chipDanger     to ThreatLevel.DANGER,
+        R.id.chipSuspicious to ThreatLevel.SUSPICIOUS,
+        R.id.chipSafe       to ThreatLevel.SAFE,
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_inbox)
+
+        applySystemBarPadding(findViewById(R.id.liveBanner), top = true)
+        applySystemBarPadding(findViewById(R.id.rvMessages), bottom = true)
 
         allMessages = MessageRepository.getInstance(this).getAllMessages()
 
@@ -31,6 +44,11 @@ class InboxActivity : AppCompatActivity() {
         setupSearch()
         setupFilterChips()
         setupRecyclerView()
+
+        // The dashboard's stat cards deep-link here with a specific category.
+        val requestedFilter = intent.getStringExtra(EXTRA_FILTER)
+            ?.let { runCatching { ThreatLevel.valueOf(it) }.getOrNull() }
+        selectFilter(requestedFilter ?: ThreatLevel.ALL)
     }
 
     private fun setupToolbar() {
@@ -47,21 +65,16 @@ class InboxActivity : AppCompatActivity() {
     }
 
     private fun setupFilterChips() {
-        // Each chip represents the same threat values used when classifying a message.
-        val chips = mapOf(
-            R.id.chipAll        to ThreatLevel.ALL,
-            R.id.chipDanger     to ThreatLevel.DANGER,
-            R.id.chipSuspicious to ThreatLevel.SUSPICIOUS,
-            R.id.chipSafe       to ThreatLevel.SAFE,
-        )
-
-        chips.forEach { (id, level) ->
-            findViewById<TextView>(id).setOnClickListener {
-                currentFilter = level
-                updateChipStyles(chips.keys.toList(), id)
-                applyFilters(findViewById<EditText>(R.id.etSearch).text.toString())
-            }
+        chipIdsByLevel.forEach { (id, level) ->
+            findViewById<TextView>(id).setOnClickListener { selectFilter(level) }
         }
+    }
+
+    private fun selectFilter(level: ThreatLevel) {
+        currentFilter = level
+        val activeId = chipIdsByLevel.entries.first { it.value == level }.key
+        updateChipStyles(chipIdsByLevel.keys.toList(), activeId)
+        applyFilters(findViewById<EditText>(R.id.etSearch).text.toString())
     }
 
     private fun updateChipStyles(allChipIds: List<Int>, activeId: Int) {
@@ -112,5 +125,10 @@ class InboxActivity : AppCompatActivity() {
         // A detection may have happened while the user was viewing another screen.
         allMessages = MessageRepository.getInstance(this).getAllMessages()
         applyFilters(findViewById<EditText>(R.id.etSearch).text.toString())
+    }
+
+    companion object {
+        /** Optional [ThreatLevel] name to pre-select a filter chip, e.g. from the dashboard. */
+        const val EXTRA_FILTER = "filter"
     }
 }

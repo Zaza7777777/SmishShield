@@ -7,10 +7,14 @@ import android.os.Bundle
 import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 /**
@@ -34,6 +38,7 @@ class MainActivity : AppCompatActivity() {
 //just checkingf
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
         // Detection cannot read notification content until the user enables this access.
@@ -43,11 +48,47 @@ class MainActivity : AppCompatActivity() {
 
         classifier = SmishingClassifier(this)
 
+        setupEdgeToEdgeInsets()
         setupGaugeAnimation()
         setupActivityFeed()
-        setupBottomNav()
+        setupStatCards()
         setupFab()
         updateStats()
+    }
+
+    /**
+     * The header, scroll content and FAB are positioned with fixed offsets inside
+     * a CoordinatorLayout rather than anchored to one another, so each one needs
+     * the system bar insets added to its own base offset to stay in sync once the
+     * header grows to cover the status bar.
+     */
+    private fun setupEdgeToEdgeInsets() {
+        val topBar = findViewById<View>(R.id.topBar)
+        val scrollContent = findViewById<View>(R.id.scrollContent)
+        val fab = findViewById<View>(R.id.fabScan)
+
+        val topBarBasePaddingTop = topBar.paddingTop
+        val scrollBaseTopMargin = (scrollContent.layoutParams as CoordinatorLayout.LayoutParams).topMargin
+        val scrollBaseBottomMargin = (scrollContent.layoutParams as CoordinatorLayout.LayoutParams).bottomMargin
+        val fabBaseBottomMargin = (fab.layoutParams as CoordinatorLayout.LayoutParams).bottomMargin
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainRoot)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+
+            topBar.updatePadding(top = topBarBasePaddingTop + bars.top)
+
+            (scrollContent.layoutParams as CoordinatorLayout.LayoutParams).apply {
+                topMargin = scrollBaseTopMargin + bars.top
+                bottomMargin = scrollBaseBottomMargin + bars.bottom
+            }
+            scrollContent.requestLayout()
+
+            (fab.layoutParams as CoordinatorLayout.LayoutParams).bottomMargin =
+                fabBaseBottomMargin + bars.bottom
+            fab.requestLayout()
+
+            insets
+        }
     }
 
     /** Rotates the decorative gauge ring while this screen is visible. */
@@ -77,19 +118,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupBottomNav() {
-        // Alerts currently shares the inbox because risky messages are filtered there.
-        findViewById<BottomNavigationView>(R.id.bottomNav).setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.nav_home    -> true  // already here
-                R.id.nav_inbox   -> { startActivity(Intent(this, InboxActivity::class.java)); true }
-                R.id.nav_alerts  -> { startActivity(Intent(this, InboxActivity::class.java)); true }
-                R.id.nav_settings -> true // TODO: SettingsActivity
-                else -> false
-            }
+    /** Each totals card jumps to the inbox pre-filtered to the category it summarizes. */
+    private fun setupStatCards() {
+        findViewById<View>(R.id.cardScanned).setOnClickListener {
+            startActivity(Intent(this, InboxActivity::class.java))
         }
-        // Mark Home as selected
-        findViewById<BottomNavigationView>(R.id.bottomNav).selectedItemId = R.id.nav_home
+        findViewById<View>(R.id.cardBlocked).setOnClickListener {
+            val intent = Intent(this, InboxActivity::class.java)
+                .putExtra(InboxActivity.EXTRA_FILTER, ThreatLevel.DANGER.name)
+            startActivity(intent)
+        }
+        findViewById<View>(R.id.cardSafe).setOnClickListener {
+            val intent = Intent(this, InboxActivity::class.java)
+                .putExtra(InboxActivity.EXTRA_FILTER, ThreatLevel.SAFE.name)
+            startActivity(intent)
+        }
     }
 
     private fun setupFab() {

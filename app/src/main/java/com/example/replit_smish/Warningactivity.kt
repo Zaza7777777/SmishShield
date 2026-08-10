@@ -6,19 +6,26 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 
 /**
- * Displays the details of a risky message and explains why the user should be
- * cautious. It is opened by either automatic message-detection route or when a
- * message is selected from the inbox.
+ * Displays the details of a message and explains the classifier's verdict. It
+ * is opened either by automatic message-detection or when a message is
+ * selected from the inbox, so it must render sensibly for every threat level —
+ * not just the risky ones its name implies.
  */
 class WarningActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_warning)
+
+        applySystemBarPadding(findViewById(R.id.headerBar), top = true)
+        applySystemBarPadding(findViewById(R.id.contentContainer), bottom = true)
 
         val message = intent.getStringExtra("message") ?: ""
         val sender = intent.getStringExtra("sender") ?: "Unknown"
@@ -28,26 +35,65 @@ class WarningActivity : AppCompatActivity() {
         animatePingRing()
     }
 
+    /**
+     * The "result" extra arrives in two different shapes depending on the caller:
+     * raw classifier labels (SCAM/SPAM/HAM) from automatic detection, or
+     * [ThreatLevel] names (DANGER/SUSPICIOUS/SAFE) from the inbox. Normalize both
+     * into one category so the screen doesn't need to know which sent it.
+     */
+    private fun categorize(result: String): ThreatLevel = when (result.uppercase()) {
+        "SCAM", "DANGER" -> ThreatLevel.DANGER
+        "HAM", "SAFE" -> ThreatLevel.SAFE
+        else -> ThreatLevel.SUSPICIOUS // SPAM, SUSPICIOUS
+    }
+
     private fun bindViews(message: String, sender: String, result: String) {
+        val ivIcon = findViewById<ImageView>(R.id.ivWarningIcon)
+        val ring = findViewById<View>(R.id.pingRing)
         val tvTitle = findViewById<TextView>(R.id.tvWarningTitle)
         val tvSender = findViewById<TextView>(R.id.tvSender)
         val tvMessage = findViewById<TextView>(R.id.tvWarningMessage)
         val tvAdvice = findViewById<TextView>(R.id.tvAdvice)
-        val btnUnderstood = findViewById<Button>(R.id.btnDelete)
+        val btnBlock = findViewById<Button>(R.id.btnDelete)
         val btnDismiss = findViewById<Button>(R.id.btnDismiss)
 
-        if (result == "SCAM" || result == ThreatLevel.DANGER.name) {
-            tvTitle.text = "Smishing Attack Detected!"
-            tvAdvice.text = "This message appears to be a phishing attack trying to steal your personal information. Do not click any links or reply."
-        } else {
-            tvTitle.text = "Spam Message Detected!"
-            tvAdvice.text = "This message appears to be unwanted spam. Be cautious about clicking any links."
+        when (categorize(result)) {
+            ThreatLevel.DANGER -> {
+                tvTitle.text = "Smishing Attack Detected!"
+                tvAdvice.text = "This message appears to be a phishing attack trying to steal your personal information. Do not click any links or reply."
+                ivIcon.setImageResource(R.drawable.ic_shield_alert)
+                ivIcon.setColorFilter(0xFFEF4444.toInt())
+                ring.background.setTint(0x55EF4444)
+                btnBlock.visibility = View.VISIBLE
+                btnBlock.text = "Block and close"
+                btnDismiss.text = "Dismiss"
+            }
+            ThreatLevel.SUSPICIOUS -> {
+                tvTitle.text = "Spam Message Detected!"
+                tvAdvice.text = "This message appears to be unwanted spam. Be cautious about clicking any links."
+                ivIcon.setImageResource(R.drawable.ic_shield_alert)
+                ivIcon.setColorFilter(0xFFF59E0B.toInt())
+                ring.background.setTint(0x55F59E0B)
+                btnBlock.visibility = View.VISIBLE
+                btnBlock.text = "Block and close"
+                btnDismiss.text = "Dismiss"
+            }
+            else -> { // SAFE
+                tvTitle.text = "Message Looks Safe"
+                tvAdvice.text = "This message does not appear to be a threat. No action is needed."
+                ivIcon.setImageResource(R.drawable.ic_shield_check)
+                ivIcon.setColorFilter(0xFF22C55E.toInt())
+                ring.background.setTint(0x5522C55E)
+                // Blocking a sender the classifier trusts doesn't make sense here.
+                btnBlock.visibility = View.GONE
+                btnDismiss.text = "Close"
+            }
         }
 
         tvSender.text = "From: $sender"
         tvMessage.text = message
 
-        btnUnderstood.setOnClickListener {
+        btnBlock.setOnClickListener {
             // Record the user's decision; system-level blocking is not implemented yet.
             MessageRepository.getInstance(this).markBlocked(sender)
             finish()

@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -19,7 +20,11 @@ class ManualCheckActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_manual_check)
+
+        applySystemBarPadding(findViewById(R.id.headerBar), top = true)
+        applySystemBarPadding(findViewById(R.id.contentContainer), bottom = true)
 
         classifier = SmishingClassifier(this)
 

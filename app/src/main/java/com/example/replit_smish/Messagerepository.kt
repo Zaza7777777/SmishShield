@@ -21,17 +21,14 @@ class MessageRepository private constructor(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("phishing_shield_prefs", Context.MODE_PRIVATE)
 
-    // Persisted counters
-    var totalScanned: Int
-        get() = prefs.getInt("total_scanned", 0)
-        private set(v) = prefs.edit().putInt("total_scanned", v).apply()
-
-    var totalBlocked: Int
-        get() = prefs.getInt("total_blocked", 0)
-        private set(v) = prefs.edit().putInt("total_blocked", v).apply()
-
     // In-memory message list (pre-seeded with demo data)
     private val messages: CopyOnWriteArrayList<MessageItem> = CopyOnWriteArrayList(seedMessages())
+
+    // Derived from the message list itself so the dashboard totals always match
+    // what the inbox actually shows, instead of drifting out of sync with it.
+    val totalScanned: Int get() = messages.size
+    val totalBlocked: Int get() =
+        messages.count { it.threat == ThreatLevel.DANGER || it.threat == ThreatLevel.SUSPICIOUS }
 
     fun getAllMessages(): List<MessageItem> = messages.toList()
 
@@ -64,10 +61,6 @@ class MessageRepository private constructor(context: Context) {
             threatType = threatTypeLabel(label),
         )
         messages.add(0, item)
-        totalScanned += 1
-        if (threat == ThreatLevel.DANGER || threat == ThreatLevel.SUSPICIOUS) {
-            totalBlocked += 1
-        }
     }
 
     /** Records a manual scan using the same storage path as incoming messages. */
