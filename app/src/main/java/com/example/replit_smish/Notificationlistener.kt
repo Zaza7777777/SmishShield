@@ -28,6 +28,9 @@ class NotificationListener : NotificationListenerService() {
         val text    = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: return
         val title   = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "Unknown"
 
+        // The user has already dealt with this sender via "Block and close" — stop bothering them.
+        if (MessageRepository.getInstance(this).isBlocked(title)) return
+
         // Notification text is classified immediately so risky messages can be flagged.
         val classifier = SmishingClassifier(this)
         val result     = classifier.classify(text).uppercase()

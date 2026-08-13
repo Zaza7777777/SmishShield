@@ -69,16 +69,18 @@ class MessageRepository private constructor(context: Context) {
     }
 
     /**
-     * Stores a sender selected by the user. This records the block decision for
-     * future filtering; it does not yet block messages at Android system level.
+     * Stores a sender selected by the user. Future notifications from this sender
+     * are skipped entirely — see [isBlocked].
      */
     fun markBlocked(sender: String) {
-        // Future: store blocked senders in prefs for filtering
         prefs.edit().putStringSet(
             "blocked_senders",
             (prefs.getStringSet("blocked_senders", emptySet()) ?: emptySet()) + sender
         ).apply()
     }
+
+    fun isBlocked(sender: String): Boolean =
+        prefs.getStringSet("blocked_senders", emptySet())?.contains(sender) == true
 
     // -------------------------------------------------------------------------
 

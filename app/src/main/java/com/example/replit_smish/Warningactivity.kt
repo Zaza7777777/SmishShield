@@ -10,6 +10,9 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * Displays the details of a message and explains the classifier's verdict. It
@@ -93,13 +96,29 @@ class WarningActivity : AppCompatActivity() {
         tvSender.text = "From: $sender"
         tvMessage.text = message
 
-        btnBlock.setOnClickListener {
-            // Record the user's decision; system-level blocking is not implemented yet.
-            MessageRepository.getInstance(this).markBlocked(sender)
-            finish()
-        }
+        btnBlock.setOnClickListener { confirmBlock(sender) }
         btnDismiss.setOnClickListener { finish() }
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
+    }
+
+    /** Blocking silently ignores this sender from now on, so confirm before committing to it. */
+    private fun confirmBlock(sender: String) {
+        val icon = ContextCompat.getDrawable(this, R.drawable.ic_shield_alert)?.mutate()?.apply {
+            setTint(0xFFEF4444.toInt())
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setIcon(icon)
+            .setTitle("Block this sender?")
+            .setMessage("You won't be alerted about messages from $sender again.")
+            .setPositiveButton("Block") { _, _ ->
+                MessageRepository.getInstance(this).markBlocked(sender)
+                finish()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(0xFFEF4444.toInt())
     }
 
     private fun animatePingRing() {

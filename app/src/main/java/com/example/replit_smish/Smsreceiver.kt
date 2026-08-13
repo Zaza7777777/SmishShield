@@ -21,6 +21,9 @@ class SmsReceiver : BroadcastReceiver() {
             val sender = message.originatingAddress ?: "Unknown"
             val body   = message.messageBody        ?: continue
 
+            // The user has already dealt with this sender via "Block and close" — stop bothering them.
+            if (MessageRepository.getInstance(context).isBlocked(sender)) continue
+
             val classifier = SmishingClassifier(context)
             val result     = classifier.classify(body).uppercase()
             classifier.close()
