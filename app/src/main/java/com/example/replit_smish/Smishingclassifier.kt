@@ -5,15 +5,6 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
 
-/**
- * Runs the TF-IDF + Logistic Regression ONNX model exported from Colab
- * (SmishShieldModel.ipynb) to classify a message as HAM, SPAM, or SCAM.
- *
- * The exported model expects raw cleaned text as a [1,1] string tensor named
- * "string_input" — TF-IDF vectorization happens inside the graph. What is NOT
- * inside the graph is the `clean()` preprocessing (lowercase, strip non-letters,
- * Porter-stem) that ran before training, so it's reproduced here in `clean()`.
- */
 class SmishingClassifier(context: Context) {
 
     private val appContext = context.applicationContext
@@ -44,7 +35,6 @@ class SmishingClassifier(context: Context) {
         }
     }
 
-    /** Mirrors the `clean()` function from SmishShieldModel.ipynb exactly. */
     private fun clean(text: String): String {
         val lower = text.lowercase()
         val stripped = lower.replace(Regex("[^a-z\\s]"), "")

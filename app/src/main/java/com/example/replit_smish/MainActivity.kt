@@ -17,16 +17,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 
-/**
- * Dashboard screen shown when the app opens. It presents detection totals,
- * recent activity, and entry points to the inbox and manual checker.
- */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var classifier: SmishingClassifier
     private lateinit var activityAdapter: ActivityFeedAdapter
 
-    // Sample data — in production this comes from a local DB (see MessageRepository)
     private val sampleActivity = listOf(
         ActivityItem("AD-SBIINB",  "Your SBI account has been locked. Click here...", "Just now",  ThreatLevel.DANGER),
         ActivityItem("+91 98765 43210", "Hey, are we still meeting at 5 PM today?",   "10m ago",   ThreatLevel.SAFE),
@@ -35,13 +30,11 @@ class MainActivity : AppCompatActivity() {
         ActivityItem("MD-KOTAKB",  "KYC pending. Update PAN via link to avoid...",     "3h ago",    ThreatLevel.SUSPICIOUS),
         ActivityItem("+91 88888 88888", "Earn Rs.5000 daily working from home.",       "5h ago",    ThreatLevel.SUSPICIOUS),
     )
-//just checkingf
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        // Detection cannot read notification content until the user enables this access.
         if (!NotificationListenerHelper.isEnabled(this)) {
             startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
         }
@@ -56,12 +49,6 @@ class MainActivity : AppCompatActivity() {
         updateStats()
     }
 
-    /**
-     * The header, scroll content and FAB are positioned with fixed offsets inside
-     * a CoordinatorLayout rather than anchored to one another, so each one needs
-     * the system bar insets added to its own base offset to stay in sync once the
-     * header grows to cover the status bar.
-     */
     private fun setupEdgeToEdgeInsets() {
         val topBar = findViewById<View>(R.id.topBar)
         val scrollContent = findViewById<View>(R.id.scrollContent)
@@ -91,7 +78,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Rotates the decorative gauge ring while this screen is visible. */
     private fun setupGaugeAnimation() {
         val ring = findViewById<View>(R.id.gaugeInnerRing)
         ObjectAnimator.ofFloat(ring, "rotation", 0f, 360f).apply {
@@ -103,7 +89,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupActivityFeed() {
-        // Tapping a preview goes to the full inbox rather than a separate detail screen.
         activityAdapter = ActivityFeedAdapter(sampleActivity) { item ->
             startActivity(Intent(this, InboxActivity::class.java))
         }
@@ -118,7 +103,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Each totals card jumps to the inbox pre-filtered to the category it summarizes. */
     private fun setupStatCards() {
         findViewById<View>(R.id.cardScanned).setOnClickListener {
             startActivity(Intent(this, InboxActivity::class.java))
@@ -136,13 +120,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupFab() {
-        // Lets users check text that did not arrive through a supported messaging app.
         findViewById<FloatingActionButton>(R.id.fabScan).setOnClickListener {
             startActivity(Intent(this, ManualCheckActivity::class.java))
         }
     }
 
-    /** Reads the latest shared totals so the dashboard reflects newly checked messages. */
     private fun updateStats() {
         val repo = MessageRepository.getInstance(this)
         findViewById<TextView>(R.id.tvScannedCount).text  = repo.totalScanned.toString()
@@ -154,7 +136,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateStats()
-        // Refresh the activity feed from the repository
         activityAdapter.updateItems(MessageRepository.getInstance(this).getRecentActivity())
     }
 

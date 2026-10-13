@@ -14,12 +14,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * Displays the details of a message and explains the classifier's verdict. It
- * is opened either by automatic message-detection or when a message is
- * selected from the inbox, so it must render sensibly for every threat level —
- * not just the risky ones its name implies.
- */
 class WarningActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,16 +32,10 @@ class WarningActivity : AppCompatActivity() {
         animatePingRing()
     }
 
-    /**
-     * The "result" extra arrives in two different shapes depending on the caller:
-     * raw classifier labels (SCAM/SPAM/HAM) from automatic detection, or
-     * [ThreatLevel] names (DANGER/SUSPICIOUS/SAFE) from the inbox. Normalize both
-     * into one category so the screen doesn't need to know which sent it.
-     */
     private fun categorize(result: String): ThreatLevel = when (result.uppercase()) {
         "SCAM", "DANGER" -> ThreatLevel.DANGER
         "HAM", "SAFE" -> ThreatLevel.SAFE
-        else -> ThreatLevel.SUSPICIOUS // SPAM, SUSPICIOUS
+        else -> ThreatLevel.SUSPICIOUS
     }
 
     private fun bindViews(message: String, sender: String, result: String) {
@@ -81,13 +69,12 @@ class WarningActivity : AppCompatActivity() {
                 btnBlock.text = "Block and close"
                 btnDismiss.text = "Dismiss"
             }
-            else -> { // SAFE
+            else -> {
                 tvTitle.text = "Message Looks Safe"
                 tvAdvice.text = "This message does not appear to be a threat. No action is needed."
                 ivIcon.setImageResource(R.drawable.ic_shield_check)
                 ivIcon.setColorFilter(0xFF22C55E.toInt())
                 ring.background.setTint(0x5522C55E)
-                // Blocking a sender the classifier trusts doesn't make sense here.
                 btnBlock.visibility = View.GONE
                 btnDismiss.text = "Close"
             }
@@ -101,7 +88,6 @@ class WarningActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
     }
 
-    /** Blocking silently ignores this sender from now on, so confirm before committing to it. */
     private fun confirmBlock(sender: String) {
         val icon = ContextCompat.getDrawable(this, R.drawable.ic_shield_alert)?.mutate()?.apply {
             setTint(0xFFEF4444.toInt())

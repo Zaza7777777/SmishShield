@@ -9,11 +9,6 @@ import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 
-/**
- * Lets a user paste or type a message that was not automatically detected.
- * The result is also saved to the repository so manual checks affect the same
- * dashboard statistics and inbox history as incoming messages.
- */
 class ManualCheckActivity : AppCompatActivity() {
 
     private lateinit var classifier: SmishingClassifier
@@ -44,7 +39,6 @@ class ManualCheckActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // Use the same classifier as the background message-detection routes.
             val label = classifier.classify(message).uppercase()
 
             when (label) {

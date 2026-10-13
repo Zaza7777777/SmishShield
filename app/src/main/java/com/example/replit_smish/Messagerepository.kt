@@ -8,24 +8,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
-/**
- * Central source of message data for the dashboard and inbox.
- *
- * Summary counters are saved in SharedPreferences so they remain after the app
- * closes. The full message list is currently in memory only, so it resets when
- * the app process is restarted. A database such as Room would replace this in a
- * production version.
- */
 class MessageRepository private constructor(context: Context) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("phishing_shield_prefs", Context.MODE_PRIVATE)
 
-    // In-memory message list (pre-seeded with demo data)
     private val messages: CopyOnWriteArrayList<MessageItem> = CopyOnWriteArrayList(seedMessages())
 
-    // Derived from the message list itself so the dashboard totals always match
-    // what the inbox actually shows, instead of drifting out of sync with it.
     val totalScanned: Int get() = messages.size
     val totalBlocked: Int get() =
         messages.count { it.threat == ThreatLevel.DANGER || it.threat == ThreatLevel.SUSPICIOUS }
@@ -42,11 +31,6 @@ class MessageRepository private constructor(context: Context) {
             )
         }
 
-    /**
-     * Converts a classifier result into a display item, inserts it at the top of
-     * the inbox, and updates the dashboard totals. New messages are inserted at
-     * index zero because the UI presents the most recent activity first.
-     */
     fun addMessage(sender: String, body: String, label: String) {
         val threat = ThreatLevel.fromClassifierLabel(label)
         val initial = sender.firstOrNull()?.uppercaseChar()?.toString() ?: "#"
@@ -63,15 +47,10 @@ class MessageRepository private constructor(context: Context) {
         messages.add(0, item)
     }
 
-    /** Records a manual scan using the same storage path as incoming messages. */
     fun recordManualCheck(body: String, label: String) {
         addMessage("Manual check", body, label)
     }
 
-    /**
-     * Stores a sender selected by the user. Future notifications from this sender
-     * are skipped entirely — see [isBlocked].
-     */
     fun markBlocked(sender: String) {
         prefs.edit().putStringSet(
             "blocked_senders",
@@ -81,8 +60,6 @@ class MessageRepository private constructor(context: Context) {
 
     fun isBlocked(sender: String): Boolean =
         prefs.getStringSet("blocked_senders", emptySet())?.contains(sender) == true
-
-    // -------------------------------------------------------------------------
 
     private fun timeNow(): String =
         SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date())

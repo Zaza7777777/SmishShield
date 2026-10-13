@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Replit_Smish</string>
+    <string name="app_name">Smish</string>
     <string name="notification_listener_label">SMS Shield notification scanner</string>
 </resources>

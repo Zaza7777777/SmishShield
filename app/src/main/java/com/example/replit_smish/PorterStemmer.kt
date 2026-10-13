@@ -1,11 +1,5 @@
 package com.example.replit_smish
 
-/**
- * Kotlin port of the classic Porter stemming algorithm (Porter, 1980).
- * Mirrors nltk.stem.PorterStemmer, which was used when training the TF-IDF
- * vocabulary in Colab — this MUST stay in sync with that preprocessing or
- * words won't map to the same vocabulary entries the model was trained on.
- */
 class PorterStemmer {
     private var b = CharArray(64)
     private var k = 0
